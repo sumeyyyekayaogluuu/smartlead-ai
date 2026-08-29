@@ -22,23 +22,36 @@ def init_db(app):
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 isim TEXT NOT NULL,
                 telefon TEXT NOT NULL,
+                email TEXT,
                 mesaj TEXT,
                 tarih TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
 
+        # Daha önce oluşturulmuş veritabanına email sütununu ekler
+        kolonlar = db.execute(
+            "PRAGMA table_info(leads)"
+        ).fetchall()
+
+        kolon_isimleri = [kolon["name"] for kolon in kolonlar]
+
+        if "email" not in kolon_isimleri:
+            db.execute(
+                "ALTER TABLE leads ADD COLUMN email TEXT"
+            )
+
         db.commit()
 
 
-def lead_ekle(isim, telefon, mesaj):
+def lead_ekle(isim, telefon, email, mesaj):
     db = get_db()
 
     db.execute(
         """
-        INSERT INTO leads (isim, telefon, mesaj)
-        VALUES (?, ?, ?)
+        INSERT INTO leads (isim, telefon, email, mesaj)
+        VALUES (?, ?, ?, ?)
         """,
-        (isim, telefon, mesaj)
+        (isim, telefon, email, mesaj)
     )
 
     db.commit()
@@ -49,7 +62,7 @@ def tum_leadler():
 
     return db.execute(
         """
-        SELECT id, isim, telefon, mesaj, tarih
+        SELECT id, isim, telefon, email, mesaj, tarih
         FROM leads
         ORDER BY tarih DESC
         """

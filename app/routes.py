@@ -59,16 +59,17 @@ def create_lead():
 
     isim = data.get("isim")
     telefon = data.get("telefon")
+    email = data.get("email")
     mesaj = data.get("mesaj", "")
 
-    if not isim or not telefon:
+    if not isim or not telefon or not email:
         return jsonify({
             "basari": False,
-            "hata": "İsim ve telefon alanları zorunludur."
+            "hata": "İsim, telefon ve e-posta alanları zorunludur."
         }), 400
 
     try:
-        lead_ekle(isim, telefon, mesaj)
+        lead_ekle(isim, telefon, email, mesaj)
 
         return jsonify({
             "basari": True,
@@ -94,6 +95,7 @@ def get_leads():
                 "id": lead["id"],
                 "isim": lead["isim"],
                 "telefon": lead["telefon"],
+                "email": lead["email"],
                 "mesaj": lead["mesaj"],
                 "tarih": lead["tarih"]
             })
