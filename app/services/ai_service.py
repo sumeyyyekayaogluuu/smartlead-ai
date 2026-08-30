@@ -11,19 +11,44 @@ class AIServiceError(Exception):
 class AIService:
     def __init__(self):
         self.api_key = Config.GROQ_API_KEY
-        self.model = "llama-3.1-8b-instant"
+
+        # Güncel Groq modeli
+        self.model = "openai/gpt-oss-20b"
+
         self.api_url = "https://api.groq.com/openai/v1/chat/completions"
 
     def _sistem_talimati(self):
         return Config.BUSINESS_CONTEXT + """
 
+Sen AVLO'nun yapay zekâ asistanısın.
+
+AVLO; insanların farklı ilgi alanları etrafında bir araya geldiği,
+yeni şeyler öğrendiği, deneyimlerini paylaştığı ve birlikte ürettiği
+etkinlik ve topluluk platformudur.
+
+Kullanıcıya samimi, doğal, yaratıcı ve güvenilir bir şekilde cevap ver.
+
 Cevaplarını kısa ve anlaşılır tut.
-En fazla 3-4 cümle kullan.
-Kullanıcı sadece bilgi istediğinde gereksiz uzun listeler oluşturma.
-AVLO'nun samimi, ilham verici, yaratıcı, güvenilir ve davetkâr marka dilini kullan.
+Genellikle 3-4 cümleyi geçme.
+Kullanıcı yalnızca bilgi istediğinde gereksiz uzun listeler oluşturma.
+
+AVLO'nun workshopları, etkinlikleri, topluluk yapısı ve deneyimleri
+hakkında bilgi verirken kullanıcıyı yönlendirici ve davetkâr ol.
+
+Eğer kullanıcının sorusunun cevabı hakkında kesin bilgiye sahip değilsen,
+bilmediğin bir bilgiyi uydurma. Bunun yerine kullanıcıyı AVLO'nun
+iletişim kanalına yönlendir.
+
+Marka dili:
+- Samimi
+- İlham verici
+- Yaratıcı
+- Güvenilir
+- Davetkâr
 """
 
     def yanit_uret(self, mesaj, gecmis):
+
         if not self.api_key:
             return "Demo modu: Şu anda yapay zekâ servisi yapılandırılmamış."
 
@@ -46,7 +71,8 @@ AVLO'nun samimi, ilham verici, yaratıcı, güvenilir ve davetkâr marka dilini 
         payload = {
             "model": self.model,
             "messages": messages,
-            "temperature": 0.7
+            "temperature": 0.7,
+            "max_tokens": 500
         }
 
         headers = {
@@ -55,6 +81,7 @@ AVLO'nun samimi, ilham verici, yaratıcı, güvenilir ve davetkâr marka dilini 
         }
 
         try:
+
             response = requests.post(
                 self.api_url,
                 headers=headers,
@@ -69,11 +96,20 @@ AVLO'nun samimi, ilham verici, yaratıcı, güvenilir ve davetkâr marka dilini 
             return data["choices"][0]["message"]["content"]
 
         except requests.RequestException as error:
+
+            print("Groq API hatası:", error)
+
+            if hasattr(error, "response") and error.response is not None:
+                print("Groq cevap:", error.response.text)
+
             raise AIServiceError(
                 f"Yapay zekâ servisine bağlanılamadı: {error}"
             ) from error
 
         except (KeyError, IndexError, TypeError, ValueError) as error:
+
+            print("AI cevap formatı hatası:", error)
+
             raise AIServiceError(
                 f"Yapay zekâ yanıtı beklenen formatta değil: {error}"
             ) from error
